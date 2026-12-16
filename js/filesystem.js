@@ -5,6 +5,7 @@ const bornYear = 2003
 let age = currentYear - bornYear;
 
 const CREDLY_URL = "https://www.credly.com/badges/19b67c5d-83c9-4be4-9f59-656daa57122e/public_url";
+const CREDLY_SAA_URL = "https://www.credly.com/badges/6bfe077c-ff45-415d-bd90-06847009dd98/public_url";
 
 const FILESYSTEM_PT = {
   "about": {
@@ -36,7 +37,7 @@ const FILESYSTEM_PT = {
       "",
       "Certificações",
       ...link("AWS Cloud Practitioner", CREDLY_URL),
-      ...link("AWS Solutions Architect Associate", "{{loading}}"),
+      ...link("AWS Solutions Architect – Associate", CREDLY_SAA_URL),
       "",
       "Idiomas",
       "  - Português (nativo)",
@@ -216,7 +217,7 @@ const FILESYSTEM_EN = {
       "",
       "Certifications",
       ...link("AWS Cloud Practitioner", CREDLY_URL),
-      ...link("AWS Solutions Architect Associate", "{{loading}}"),
+      ...link("AWS Solutions Architect – Associate", CREDLY_SAA_URL),
       "",
       "Languages",
       "  - Portuguese (native)",

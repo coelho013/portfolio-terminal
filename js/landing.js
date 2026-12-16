@@ -32,7 +32,6 @@ const LANDING_EN = {
     "edu.deg": "Data Science",
     "edu.uni": "Federal University · in progress",
     "edu.cred": "view credential ↗",
-    "edu.prog": "in progress",
     "edu.lang": "Languages",
     "edu.langs": "Portuguese (native) · English (professional)",
     "h.contact": "Let's talk?",
