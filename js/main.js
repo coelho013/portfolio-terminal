@@ -100,11 +100,23 @@ function startTerminal() {
         greetings: false,
         prompt: getPrompt(),
         name: "portfolio",
-        completion: function(input, callback) {
-            const dir = getCurrentDir();
-            const entries = Object.keys(dir);
-            const commands = Object.keys(COMMANDS);
-            callback([...commands, ...entries]);
+        completion: function(word, callback) {
+            // completa caminhos como "../sk" ou "~/about/ex" a partir da pasta digitada
+            const slash = word.lastIndexOf("/");
+            const prefix = slash >= 0 ? word.slice(0, slash + 1) : "";
+            const resolved = resolvePath(prefix || ".");
+            const dir = resolved && isDir(resolved.node) ? resolved.node : {};
+            const entries = Object.keys(dir).map((name) =>
+                prefix + name + (isDir(dir[name]) ? "/" : "")
+            );
+
+            if (prefix) {
+                callback(entries);
+                return;
+            }
+
+            const parent = currentPath.length > 0 ? ["../"] : [];
+            callback([...Object.keys(COMMANDS), ...parent, ...entries]);
         },
 
         onInit: function(term) {

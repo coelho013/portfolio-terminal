@@ -77,7 +77,7 @@ function helpEntry(cmd, desc) {
   const name = cmd.split(" ")[0];
   const needsArg = cmd.includes("<");
   const attrs = needsArg ? `{"data-cmd":"${name}","data-arg":"1"}` : `{"data-cmd":"${name}"}`;
-  const label = `[[;;;cmd-link;;${attrs}]${cmd}]`;
+  const label = `[[;;;cmd-link;;${attrs}]${$.terminal.escape_brackets(cmd)}]`;
   return IS_SMALL ? [`  ${label}`, `    ${desc}`] : [`  ${label}${" ".repeat(Math.max(1, 20 - cmd.length))}${desc}`];
 }
 
