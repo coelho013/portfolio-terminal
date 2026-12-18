@@ -100,6 +100,13 @@ function savePref(key, value) {
 
 const STYLES = ["default", "retro"];
 
+// no celular o site abre direto na versão visual; ?terminal (links do gui) mantém o terminal
+function openGuiOnMobile() {
+  if (!IS_SMALL || new URLSearchParams(window.location.search).has("terminal")) return false;
+  window.location.replace("landing.html" + window.location.search + window.location.hash);
+  return true;
+}
+
 // o visual vem pela URL (?style=) ao trocar entre terminal e gui, para não depender só do localStorage
 function loadStyle() {
   const params = new URLSearchParams(window.location.search);
@@ -108,7 +115,7 @@ function loadStyle() {
 
   savePref("style", fromUrl);
   params.delete("style");
-  const query = params.toString();
+  const query = params.toString().replace(/=(?=&|$)/g, "");
   try {
     history.replaceState(null, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
   } catch (e) {
