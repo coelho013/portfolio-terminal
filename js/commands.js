@@ -85,11 +85,83 @@ function applyLangAttribute() {
 }
 
 function getCurrentDir() {
-    let dir = getFilesystem();
-    for (const folder of currentPath) {
-        dir = dir[folder];
+    return getNode(currentPath);
+}
+
+function getNode(path) {
+    let node = getFilesystem();
+    for (const folder of path) {
+        node = node[folder];
     }
-    return dir;
+    return node;
+}
+
+function isDir(node) {
+    return node !== null && typeof node === "object";
+}
+
+function hasEntry(dir, name) {
+    return isDir(dir) && Object.prototype.hasOwnProperty.call(dir, name);
+}
+
+// Resolve um caminho como "../skills", "~/about/me.txt" ou "/projects".
+// Retorna { path, node } ou null se algum trecho não existir.
+function resolvePath(target) {
+    let path;
+    let rest;
+
+    if (target === "~" || target.startsWith("~/") || target.startsWith("/")) {
+        path = [];
+        rest = target.replace(/^~?\/*/, "");
+    } else {
+        path = [...currentPath];
+        rest = target;
+    }
+
+    let node = getNode(path);
+
+    for (const seg of rest.split("/")) {
+        if (seg === "" || seg === ".") {
+            if (!isDir(node)) return null;
+            continue;
+        }
+        if (seg === "..") {
+            if (!isDir(node)) return null;
+            path.pop();
+            node = getNode(path);
+            continue;
+        }
+        if (!hasEntry(node, seg)) return null;
+        node = node[seg];
+        path.push(seg);
+    }
+
+    return { path, node };
+}
+
+function hasGlob(text) {
+    return /[*?]/.test(text);
+}
+
+function globToRegex(pattern) {
+    const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("^" + escaped.replace(/\*/g, ".*").replace(/\?/g, ".") + "$");
+}
+
+// Expande um padrão como "*", "*.txt" ou "../skills/*" para os arquivos que casam.
+// Retorna uma lista de { name, node } (name já com o prefixo de pasta digitado).
+function expandGlob(pattern) {
+    const slash = pattern.lastIndexOf("/");
+    const dirPart = slash >= 0 ? pattern.slice(0, slash + 1) : "";
+    const namePart = slash >= 0 ? pattern.slice(slash + 1) : pattern;
+
+    const resolved = resolvePath(dirPart || ".");
+    if (!resolved || !isDir(resolved.node)) return [];
+
+    const regex = globToRegex(namePart);
+    return Object.keys(resolved.node)
+        .filter((name) => regex.test(name) && typeof resolved.node[name] === "string")
+        .map((name) => ({ name: dirPart + name, node: resolved.node[name] }));
 }
 
 function getBrowser() {
@@ -131,9 +203,9 @@ const MESSAGES = {
             "",
             "Comandos disponíveis:",
             "---------------------",
-            ...helpEntry("ls", "Lista arquivos e pastas"),
+            ...helpEntry("ls [pasta]", "Lista arquivos e pastas"),
             ...helpEntry("cd <pasta>", "Entra em uma pasta"),
-            ...helpEntry("cat <arq>", "Exibe um arquivo"),
+            ...helpEntry("cat <arq...>", "Exibe um ou mais arquivos"),
             ...helpEntry("clear", "Limpa a tela"),
             ...helpEntry("help", "Mostra esta mensagem"),
             ...helpEntry("whoami", "Quem sou eu?"),
@@ -143,7 +215,9 @@ const MESSAGES = {
             ...helpEntry("style <default|retro>", "Altera o visual"),
             ...helpEntry("gui", "Abre a versão visual"),
             "",
-            "Dica: 'cd ..' volta uma pasta",
+            "Dicas:",
+            "  'cd ..' volta uma pasta  |  'cd ../skills' usa caminhos relativos",
+            "  'cat *' exibe todos os arquivos da pasta atual",
             ""
         ].join("\n"),
         cmdNotFound: (cmd) => `'${cmd}': comando não encontrado. Digite 'help' para ajuda.`,
@@ -152,6 +226,8 @@ const MESSAGES = {
         catUsage: "cat: informe o nome do arquivo",
         catIsDir: (f) => `cat: '${f}' é um diretório`,
         catNotFound: (f) => `cat: '${f}' não encontrado`,
+        catNoMatch: (p) => `cat: nenhum arquivo corresponde a '${p}' (dica: entre em uma pasta com 'cd')`,
+        lsNotFound: (t) => `ls: '${t}' não encontrado`,
         langUsage: "Uso: lang <pt|en>\nIdioma atual: ",
         langChanged: (l) => `Idioma alterado para: ${l === "pt" ? "Português" : "English"}`,
         langInvalid: "Idioma inválido. Use: lang pt  ou  lang en",
@@ -168,9 +244,9 @@ const MESSAGES = {
             "",
             "Available commands:",
             "-------------------",
-            ...helpEntry("ls", "List files and folders"),
+            ...helpEntry("ls [folder]", "List files and folders"),
             ...helpEntry("cd <folder>", "Enter a folder"),
-            ...helpEntry("cat <file>", "Display a file"),
+            ...helpEntry("cat <file...>", "Display one or more files"),
             ...helpEntry("clear", "Clear the screen"),
             ...helpEntry("help", "Show this message"),
             ...helpEntry("whoami", "Who am I?"),
@@ -180,7 +256,9 @@ const MESSAGES = {
             ...helpEntry("style <default|retro>", "Change the look"),
             ...helpEntry("gui", "Open the visual version"),
             "",
-            "Tip: 'cd ..' goes back one folder",
+            "Tips:",
+            "  'cd ..' goes back one folder  |  'cd ../skills' uses relative paths",
+            "  'cat *' displays every file in the current folder",
             ""
         ].join("\n"),
         cmdNotFound: (cmd) => `'${cmd}': command not found. Type 'help' for help.`,
@@ -189,6 +267,8 @@ const MESSAGES = {
         catUsage: "cat: specify a file name",
         catIsDir: (f) => `cat: '${f}' is a directory`,
         catNotFound: (f) => `cat: '${f}' not found`,
+        catNoMatch: (p) => `cat: no files match '${p}' (tip: enter a folder with 'cd')`,
+        lsNotFound: (t) => `ls: '${t}' not found`,
         langUsage: "Usage: lang <pt|en>\nCurrent language: ",
         langChanged: (l) => `Language changed to: ${l === "pt" ? "Português" : "English"}`,
         langInvalid: "Invalid language. Use: lang pt  or  lang en",
@@ -206,51 +286,77 @@ function msg() {
     return MESSAGES[currentLang];
 }
 
+function printFile(term, text) {
+    const content = fitContent(text);
+
+    if (!content.includes("{{loading}}")) {
+        term.echo(content);
+        return;
+    }
+
+    for (const line of content.split("\n")) {
+        if (line.includes("{{loading}}")) {
+            const before = line.replace("{{loading}}", "");
+            term.echo(before + '<span class="terminal-spinner"></span>', {raw: true});
+        } else {
+            term.echo(line);
+        }
+    }
+}
+
 const COMMANDS = {
 
     help: function(term) {
         term.echo(fitContent(msg().help));
     },
 
-    ls: function(term) {
-        const dir = getCurrentDir();
+    ls: function(term, args) {
+        let dir = getCurrentDir();
+        let path = currentPath;
+
+        if (args && args.length > 0) {
+            const resolved = resolvePath(args[0]);
+            if (!resolved) {
+                term.error(msg().lsNotFound(args[0]));
+                return;
+            }
+            if (!isDir(resolved.node)) {
+                term.echo(args[0]);
+                return;
+            }
+            dir = resolved.node;
+            path = resolved.path;
+        }
+
         const entries = Object.keys(dir);
         const c = getThemeColors();
-        const items = currentPath.length > 0 ? [cmdLink("../", "cd ..", c.overlay0)] : [];
+        const base = args && args.length > 0 ? args[0].replace(/\/*$/, "/") : "";
+        const items = path.length > 0 ? [cmdLink("../", `cd ${base}..`, c.overlay0)] : [];
 
         for (const entry of entries) {
-            if (typeof dir[entry] === "object") {
-                items.push(cmdLink(`${entry}/`, `cd ${entry}`, c.blue));
+            if (isDir(dir[entry])) {
+                items.push(cmdLink(`${entry}/`, `cd ${base}${entry}`, c.blue));
             } else {
-                items.push(cmdLink(entry, `cat ${entry}`));
+                items.push(cmdLink(entry, `cat ${base}${entry}`));
             }
         }
         term.echo(items.join(IS_SMALL ? "\n" : "  "));
     },
 
     cd: function(term, args) {
-        if (!args || args.length === 0 || args[0] === "~") {
+        if (!args || args.length === 0) {
             currentPath = [];
             refreshPrompt(term);
             return;
         }
 
         const target = args[0];
+        const resolved = resolvePath(target);
 
-        if (target === "..") {
-            if (currentPath.length > 0) {
-                currentPath.pop();
-            }
+        if (resolved && isDir(resolved.node)) {
+            currentPath = resolved.path;
             refreshPrompt(term);
-            return;
-        }
-
-        const dir = getCurrentDir();
-
-        if (dir[target] && typeof dir[target] === "object") {
-            currentPath.push(target);
-            refreshPrompt(term);
-        } else if (dir[target]) {
+        } else if (resolved) {
             term.error(msg().cdNotDir(target));
         } else {
             term.error(msg().cdNotFound(target));
@@ -263,30 +369,35 @@ const COMMANDS = {
             return;
         }
 
-        const filename = args[0];
-        const dir = getCurrentDir();
+        const c = getThemeColors();
+        const showNames = args.length > 1 || args.some(hasGlob);
+        let printed = 0;
 
-        if (dir[filename] && typeof dir[filename] === "string") {
-            const content = fitContent(dir[filename]);
-            const lines = content.split("\n");
-            let hasLoading = content.includes("{{loading}}");
-
-            if (hasLoading) {
-                for (const line of lines) {
-                    if (line.includes("{{loading}}")) {
-                        const before = line.replace("{{loading}}", "");
-                        term.echo(before + '<span class="terminal-spinner"></span>', {raw: true});
-                    } else {
-                        term.echo(line);
-                    }
-                }
-            } else {
-                term.echo(content);
+        function print(name, node) {
+            if (showNames) {
+                if (printed > 0) term.echo("");
+                term.echo(`[[;${c.mauve};]==> ${$.terminal.escape_brackets(name)} <==]`);
             }
-        } else if (dir[filename] && typeof dir[filename] === "object") {
-            term.error(msg().catIsDir(filename));
-        } else {
-            term.error(msg().catNotFound(filename));
+            printFile(term, node);
+            printed++;
+        }
+
+        for (const arg of args) {
+            if (hasGlob(arg)) {
+                const matches = expandGlob(arg);
+                if (matches.length === 0) term.error(msg().catNoMatch(arg));
+                matches.forEach((file) => print(file.name, file.node));
+                continue;
+            }
+
+            const resolved = resolvePath(arg);
+            if (!resolved) {
+                term.error(msg().catNotFound(arg));
+            } else if (isDir(resolved.node)) {
+                term.error(msg().catIsDir(arg));
+            } else {
+                print(arg, resolved.node);
+            }
         }
     },
 

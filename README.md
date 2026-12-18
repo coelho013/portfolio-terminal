@@ -23,9 +23,9 @@ You explore it like a Linux terminal, using commands such as `ls`, `cd` and `cat
 | Command              | Description                     |
 |----------------------|---------------------------------|
 | `help`               | List available commands         |
-| `ls`                 | List files and folders          |
-| `cd <folder>`        | Enter a folder (`cd ..` goes back) |
-| `cat <file>`         | Display a file                  |
+| `ls [folder]`        | List files and folders          |
+| `cd <folder>`        | Enter a folder (`cd ..` goes back, `cd ../skills` works too) |
+| `cat <file...>`      | Display one or more files (`cat *` shows every file in the folder) |
 | `pwd`                | Print the current directory     |
 | `whoami`             | Who am I?                       |
 | `clear`              | Clear the screen                |
@@ -33,6 +33,8 @@ You explore it like a Linux terminal, using commands such as `ls`, `cd` and `cat
 | `theme <dark\|light>`| Change theme                    |
 | `style <default\|retro>` | Change the look (retro CRT) |
 | `gui`                | Open the visual landing page    |
+
+Paths can be relative (`../about/me.txt`) or start from home (`~/skills`, `/contact`), and `cat` accepts `*` and `?` wildcards (`cat *.txt`, `cat ../skills/*`). Tab completes paths too.
 
 ## Project structure
 
