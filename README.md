@@ -1,7 +1,7 @@
 # Portfolio Terminal
 
 Personal portfolio of **Gabriel Coelho Ramos**, Software Engineer focused on backend development and AWS cloud.
-You explore it like a Linux terminal, using commands such as `ls`, `cd` and `cat`. If you'd rather not use a terminal, you can switch to a visual landing page.
+You explore it like a Linux terminal, using commands such as `ls`, `cd` and `cat`. If you'd rather not use a terminal, you can switch to a visual landing page. On phones (screens up to 768px wide) the site opens on the visual page by default; its "open terminal" links add `?terminal` to keep the terminal.
 
 ## Features
 
