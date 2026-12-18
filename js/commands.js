@@ -296,7 +296,9 @@ function printFile(term, text) {
 
     for (const line of content.split("\n")) {
         if (line.includes("{{loading}}")) {
-            const before = line.replace("{{loading}}", "");
+            // saída raw é HTML: escapa o texto e preserva a indentação
+            const before = $("<div>").text(line.replace("{{loading}}", "")).html()
+                .replace(/^ +/, (spaces) => "&nbsp;".repeat(spaces.length));
             term.echo(before + '<span class="terminal-spinner"></span>', {raw: true});
         } else {
             term.echo(line);
